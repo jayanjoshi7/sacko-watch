@@ -133,7 +133,9 @@ function parse(txt){
 
 // ---------------------------------------------------------------- state + loaders
 const S={L:null,bad:[],kick:{},note:'',idx:{},stats:{},proj:{},espn:{},err:{},edited:null,playersDb:false};
-async function j(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(r.status+' '+url.split('?')[0]);return r.json()}
+async function j(url,ms){const ac=ms&&typeof AbortController!=='undefined'?new AbortController():null;const tm=ac?setTimeout(()=>ac.abort(),ms):0;
+  try{const r=await fetch(url,{cache:'no-store',signal:ac?ac.signal:undefined});if(!r.ok)throw new Error(r.status+' '+url.split('?')[0]);return await r.json()}
+  catch(e){throw new Error(e&&e.name==='AbortError'?'timed out':(e.message||String(e)))}finally{clearTimeout(tm)}}
 function index(rows){if(!Array.isArray(rows))return;for(const r of rows){const p=r&&r.player;if(!p||!r.player_id)continue;
   const pos=p.position||'';if(pos==='DEF')continue;const k=norm((p.first_name||'')+' '+(p.last_name||''));
   if(!S.idx[k])S.idx[k]={sid:r.player_id,pos,team:nfl(r.team||p.team),inj:p.injury_status||''}}}
@@ -155,14 +157,24 @@ async function fillMissing(){
     if(!S.idx[k]||!S.idx[k].team)S.idx[k]={sid:id,pos:p.position,team:nfl(p.team),inj:p.injury_status||''}}}
 const loadEspn=()=>guard('Game clock',async()=>{
   try{await espnAll();S.note=''}
-  catch(e){S.note='Live clock and scores are unavailable right now (ESPN: '+(e.message||e)+'). Showing kickoff times and Final / In progress only.';
+  catch(e){S.note='Live clock and scores are unavailable right now (ESPN and its backup relays: '+(e.message||e)+'). Showing kickoff times and Final / In progress only; the page keeps retrying every 30 seconds.';
     await fallbackGames()}});
-let espnPick=0;
-async function espnWeek(w){const urls=CFG.espnUrls(w);let last;
-  for(let k=0;k<urls.length;k++){const i=(espnPick+k)%urls.length;
-    try{const d=await j(urls[i]);const sb=d.content&&d.content.sbData||d;
-      const yr=sb.season&&sb.season.year;if(yr&&+yr!==SEASON)throw new Error('season '+yr);
-      const ev=sb.events||[];if(!ev.length)throw new Error('no games');espnPick=i;return ev}
+// ESPN doesn't let web pages on other sites read its feed directly, so after trying it direct
+// the page asks free public relay (CORS proxy) services to fetch it, and remembers which one worked.
+const PROXIES=[
+  u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u=>`https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(u)}`,
+  u=>`https://thingproxy.freeboard.io/fetch/${u}`];
+let espnPick=0,espnRoute='';
+function espnTries(w){const urls=CFG.espnUrls(w),bust='&_='+Math.floor(Date.now()/15000);
+  const px=(CFG.proxies||PROXIES).map((p,i)=>({u:p(urls[0]+bust),via:'relay '+(i+1)}));
+  return [...urls.map(u=>({u,via:'direct'})),...px]}
+async function espnWeek(w){const tries=espnTries(w);let last;
+  for(let k=0;k<tries.length;k++){const i=(espnPick+k)%tries.length;
+    try{const d=await j(tries[i].u,9000);const sb=d&&d.content&&d.content.sbData||d;
+      const yr=sb&&sb.season&&sb.season.year;if(yr&&+yr!==SEASON)throw new Error('season '+yr);
+      const ev=sb&&sb.events||[];if(!ev.length)throw new Error('no games');espnPick=i;espnRoute=tries[i].via;return ev}
     catch(e){last=e}}
   throw last}
 async function espnAll(){for(const w of WEEKS){const evs=await espnWeek(w);const m={};
