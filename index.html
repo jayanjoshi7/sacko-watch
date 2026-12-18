@@ -57,7 +57,7 @@ footer{color:var(--mut);font-size:12.5px;padding:24px 16px 40px;max-width:1180px
   <nav id="tabs"></nav>
   <div class="rosters" id="ros"></div>
 </div>
-<footer>Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats and game clocks update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR). Projections are Yahoo's from lineups.txt where entered, Sleeper's otherwise. Live projection = points so far + the player's projection times the share of his game still to play, so it lands exactly on his final score when his game ends; a Yahoo final entered in lineups.txt locks the score exactly. Win odds simulate every remaining starter 10,000 times: each player's uncertainty is sized to the points he still has to score, calibrated to each team's 2026 spread and its 2026 tendency to beat or miss its projections (current season only).</footer>
+<footer>All game times CST. Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats and game clocks update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR). Projections are Yahoo's from lineups.txt where entered, Sleeper's otherwise. Live projection = points so far + the player's projection times the share of his game still to play, so it lands exactly on his final score when his game ends; a Yahoo final entered in lineups.txt locks the score exactly. Win odds simulate every remaining starter 10,000 times: each player's uncertainty is sized to the points he still has to score, calibrated to each team's 2026 spread and its 2026 tendency to beat or miss its projections (current season only).</footer>
 <script>
 {
 // ---------------------------------------------------------------- setup
@@ -146,7 +146,7 @@ async function schedAll(){const d=await j(CFG.sched());for(const w of WEEKS){con
   for(const gm of d.filter(x=>+x.week===w)){const st=gm.status==='complete'?'post':gm.status==='in_progress'?'in':'pre';
     const base={state:st,left:st==='post'?0:st==='in'?0.5:1,clock:st==='in'?'Live':'',kick:gm.date?gm.date+'T12:00:00':''};
     const h=nfl(gm.home),a=nfl(gm.away);
-    m[h]={...base,opp:a,home:true,my:null,their:null};m[a]={...base,opp:h,home:false,my:null,their:null}}
+    m[h]={...base,me:h,opp:a,home:true,my:null,their:null,dateOnly:true};m[a]={...base,me:a,opp:h,home:false,my:null,their:null,dateOnly:true}}
   S.espn[w]=m}}
 async function espnAll(){for(const w of WEEKS){let d=await j(CFG.espn(w));
   if(String(d.season&&d.season.year||SEASON)!==String(SEASON)||!(d.events||[]).length)d=await j(CFG.espn2(w));const m={};
@@ -156,22 +156,26 @@ async function espnAll(){for(const w of WEEKS){let d=await j(CFG.espn(w));
     const clock=state!=='in'?'':half?'Halftime':(per>4?'OT ':'Q'+per+' ')+(st.displayClock||'');
     const sides=c.competitors.map(t=>({ab:nfl(t.team.abbreviation),home:t.homeAway==='home',score:t.score}));
     for(const me of sides){const op=sides.find(x=>x!==me);if(!op)continue;
-      m[me.ab]={state,left,clock,kick:e.date||c.date||'',opp:op.ab,home:me.home,my:me.score,their:op.score}}}
+      m[me.ab]={state,left,clock,kick:e.date||c.date||'',me:me.ab,opp:op.ab,home:me.home,my:me.score,their:op.score}}}
   if(!Object.keys(m).length)throw new Error('no games');S.espn[w]=m}}
 
 // Yahoo-style matchup text: "Sun 1:00 PM vs Ind", "Q3 4:12 · 14-10 @ NE", "Final W 31-21 @ LAC"
 const KEEP=new Set(['NYJ','NYG','LAC','LAR']);const cap=a=>a.length>2&&!KEEP.has(a)?a[0]+a.slice(1).toLowerCase():a;
+// All kickoff times shown in Central time
+const CT={timeZone:'America/Chicago'};
 function matchup(g){
   if(!g)return 'Bye';
   const vs=(g.home?'vs ':'@ ')+cap(g.opp);
-  const sc=g.my!=null&&g.their!=null&&g.my!==''?`${g.my}-${g.their}`:'';
-  if(g.state==='post'){const r=sc?(+g.my>+g.their?'W ':+g.my<+g.their?'L ':'T ')+sc+' ':'';return `Final ${r}${vs}`}
-  if(g.state==='in')return `${g.clock||'Live'}${sc?' · '+sc:''} ${vs}`;
+  const has=g.my!=null&&g.my!==''&&g.their!=null&&g.their!=='';
+  const score=has?`${g.me} ${g.my}, ${g.opp} ${g.their}`:'';
+  if(g.state==='post'){const r=has?(+g.my>+g.their?'W':+g.my<+g.their?'L':'T'):'';return has?`Final ${r} · ${score}`:`Final ${vs}`}
+  if(g.state==='in')return has?`${g.clock||'Live'} · ${score}`:`${g.clock||'Live'} ${vs}`;
   if(!g.kick)return vs;
   const t=new Date(g.kick);if(isNaN(t))return vs;
-  const day=t.toLocaleDateString([], {weekday:'short'});
-  const time=t.getHours()===12&&t.getMinutes()===0&&/T12:00:00$/.test(g.kick)?'':' '+t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(' ','\u202f').toLowerCase();
-  return `${day}${time} ${vs}`}
+  const day=t.toLocaleDateString('en-US',{...CT,weekday:'short'});
+  if(g.dateOnly)return `${day} ${vs}`;
+  const time=t.toLocaleTimeString('en-US',{...CT,hour:'numeric',minute:'2-digit'}).toLowerCase();
+  return `${day} ${time} ${vs}`}
 
 // ---------------------------------------------------------------- model
 const OUT=new Set(['out','ir','pup','sus','suspended','doubtful_out']);
