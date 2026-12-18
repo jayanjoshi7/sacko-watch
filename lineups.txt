@@ -7,10 +7,16 @@
 #   proj:   Yahoo's projected points (optional). Without it the site uses Sleeper's projection.
 #   final:  Yahoo's official points once his game is over (optional). Locks his score exactly.
 #
+# logo = team logo image file uploaded to the repo (any name, e.g. IMG_1234.jpg), or an image link.
+#   Until then a colored badge with the team's initials shows.
+# TEAM line numbers drive the win odds (2026 weeks 1-14 vs Yahoo projections):
+#   sd = typical weekly miss, bias = average points above(+)/below(-) projection,
+#   avg = average weekly projection. Leave them alone unless you want to tweak the model.
+#
 # Week 16 copies week 15's lineup (without proj/final numbers) until you replace
 # "SAME AS 15" with its own list.
 
-TEAM Charlie | Jacks(on) my Pineiro | seed 11 | sd 21.3
+TEAM Charlie | Jacks(on) my Pineiro | record 5-9 | seed 11 | logo charlie.png | sd 22.1 | bias -3.3 | avg 123.0
 
 WEEK 15
 QB   Patrick Mahomes        | proj 18.62
@@ -35,7 +41,7 @@ WEEK 16
 SAME AS 15
 
 
-TEAM Kamal | Jayan Daniels | seed 12 | sd 25.4
+TEAM Kamal | Jayan Daniels | record 5-9 | seed 12 | logo kamal.png | sd 26.3 | bias -8.3 | avg 113.4
 
 WEEK 15
 QB   Jordan Love            | proj 20.78

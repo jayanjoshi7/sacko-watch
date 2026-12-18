@@ -17,13 +17,15 @@ header h1{font-size:clamp(34px,7vw,56px);line-height:1;margin:0}
 header p{color:var(--mut);margin:6px 0 0}
 .duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;margin-top:14px}
 .side{background:var(--card);border-radius:14px;padding:16px;border-top:6px solid var(--c)}
+.tl{display:flex;gap:12px;align-items:center}.lg{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;background:var(--line)}
+.lg[hidden]{display:none}.mono{display:grid;place-items:center;font:400 24px Anton,Impact,sans-serif;color:var(--bg);background:var(--c)}
+.pl small.gm{display:block}.pl small.gm.on{color:var(--warn);font-weight:600}.inj{font-style:normal;font-size:11px;font-weight:800;color:#ff6b6b;margin-left:4px}
+@media(max-width:760px){.lg{width:44px;height:44px}.mono{font-size:19px}}
 .side .nm{font-weight:800;font-size:17px}.side .ow{color:var(--mut);font-size:13px}
 .side .big{font-size:clamp(44px,9vw,76px);line-height:1;margin-top:8px}
 .side .pj{font-size:15px;color:var(--mut)}.side .pj b{color:var(--ink)}
 .vs{display:grid;place-items:center;font-family:Anton;color:var(--mut);font-size:22px}
-.odds{margin:14px 0 4px;height:42px;border-radius:10px;overflow:hidden;display:flex;font-weight:800}
-.odds div{display:flex;align-items:center;padding:0 12px;white-space:nowrap;transition:width .6s}
-.odds .oa{background:var(--a);color:#1a0d05}.odds .ob{background:var(--b);color:#03131c;justify-content:flex-end}
+.odds{margin:16px 0 6px}.ol{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-bottom:6px}.ol b{font:400 26px/1 Anton,Impact,sans-serif;margin:0 2px}.ob2{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}.ob2 i{display:block;transition:width .6s}
 .cap{color:var(--mut);font-size:13px}
 .wk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .wk .cell{background:var(--card);border-radius:10px;padding:10px 12px}
@@ -40,7 +42,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pl b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl small{color:var(--mut);font-size:12.5px}
 .num{text-align:right;font-variant-numeric:tabular-nums}.num small{display:block;color:var(--mut);font-size:12px}
-.live .pl small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:5px;vertical-align:1px;animation:p 1.4s infinite}
+.live .pl small.gm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:5px;vertical-align:1px;animation:p 1.4s infinite}
 @keyframes p{50%{opacity:.25}}
 .sec{margin:12px 0 2px;font-size:12px;color:var(--mut);font-weight:800}
 .err{background:#3a1d12;color:#ffc9b3;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px}
@@ -55,7 +57,7 @@ footer{color:var(--mut);font-size:12.5px;padding:24px 16px 40px;max-width:1180px
   <nav id="tabs"></nav>
   <div class="rosters" id="ros"></div>
 </div>
-<footer>Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats and game clocks update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR). Projections are Yahoo's from lineups.txt where entered, Sleeper's otherwise. Live projection = points so far + the player's projection times the share of his game still to play, so it lands exactly on his final score when his game ends; a Yahoo final entered in lineups.txt locks the score exactly. Sacko odds use how far each team has landed from its projection in 2026 only.</footer>
+<footer>Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats and game clocks update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR). Projections are Yahoo's from lineups.txt where entered, Sleeper's otherwise. Live projection = points so far + the player's projection times the share of his game still to play, so it lands exactly on his final score when his game ends; a Yahoo final entered in lineups.txt locks the score exactly. Win odds simulate every remaining starter 10,000 times: each player's uncertainty is sized to the points he still has to score, calibrated to each team's 2026 spread and its 2026 tendency to beat or miss its projections (current season only).</footer>
 <script>
 {
 // ---------------------------------------------------------------- setup
@@ -104,7 +106,8 @@ function parse(txt){
     const line=raw.replace(/#.*/,'').trim();if(!line)continue;
     let m;
     if(m=line.match(/^TEAM\s+(.+)$/i)){const p=m[1].split('|').map(x=>x.trim());
-      tm={owner:p[0],name:p[1]||p[0],seed:+(String(p[2]||'').match(/\d+/)||[0])[0],sd:+(String(p[3]||'').match(/[\d.]+/)||[22])[0],weeks:{}};teams.push(tm);wk=null;continue}
+      const kv={};for(const x of p.slice(2)){const m2=x.match(/^(\w+)\s+(\S.*)$/);if(m2)kv[m2[1].toLowerCase()]=/^-?[\d.]+$/.test(m2[2])?+m2[2]:m2[2]}
+      tm={owner:p[0],name:p[1]||p[0],seed:kv.seed||0,record:typeof kv.record==='string'?kv.record:'',sd:kv.sd||22,bias:kv.bias||0,avg:kv.avg||120,logo:typeof kv.logo==='string'?kv.logo:'',weeks:{}};teams.push(tm);wk=null;continue}
     if(m=line.match(/^WEEK\s+(\d+)/i)){wk=+m[1];if(tm)tm.weeks[wk]=[];continue}
     if(m=line.match(/^SAME\s+AS\s+(\d+)/i)){if(tm&&wk)tm.weeks[wk]='same:'+m[1];continue}
     const parts=line.split('|').map(x=>x.trim()),sp=parts[0].split(/\s+/),slot=SLOTS[sp[0].toUpperCase()];
@@ -141,24 +144,44 @@ async function fillMissing(){
 const loadEspn=()=>guard('Game clock',async()=>{try{await espnAll()}catch(e){await schedAll()}});
 async function schedAll(){const d=await j(CFG.sched());for(const w of WEEKS){const m={};
   for(const gm of d.filter(x=>+x.week===w)){const st=gm.status==='complete'?'post':gm.status==='in_progress'?'in':'pre';
-    const o={state:st,left:st==='post'?0:st==='in'?0.5:1,detail:st==='post'?'Final':st==='in'?'In progress':''};m[nfl(gm.home)]=o;m[nfl(gm.away)]=o}
+    const base={state:st,left:st==='post'?0:st==='in'?0.5:1,clock:st==='in'?'Live':'',kick:gm.date?gm.date+'T12:00:00':''};
+    const h=nfl(gm.home),a=nfl(gm.away);
+    m[h]={...base,opp:a,home:true,my:null,their:null};m[a]={...base,opp:h,home:false,my:null,their:null}}
   S.espn[w]=m}}
 async function espnAll(){for(const w of WEEKS){let d=await j(CFG.espn(w));
   if(String(d.season&&d.season.year||SEASON)!==String(SEASON)||!(d.events||[]).length)d=await j(CFG.espn2(w));const m={};
   for(const e of d.events||[]){const c=e.competitions[0],st=c.status,state=st.type.state,per=+st.period||0,clk=+st.clock||0;
     const left=state==='post'?0:state==='pre'?1:per>4?0.02:Math.max(0,((4-per)*900+clk)/3600);
-    const gm={state,left,detail:st.type.shortDetail||''};for(const t of c.competitors)m[nfl(t.team.abbreviation)]=gm}
+    const half=/HALFTIME/.test(st.type.name||'')||/half/i.test(st.type.shortDetail||'');
+    const clock=state!=='in'?'':half?'Halftime':(per>4?'OT ':'Q'+per+' ')+(st.displayClock||'');
+    const sides=c.competitors.map(t=>({ab:nfl(t.team.abbreviation),home:t.homeAway==='home',score:t.score}));
+    for(const me of sides){const op=sides.find(x=>x!==me);if(!op)continue;
+      m[me.ab]={state,left,clock,kick:e.date||c.date||'',opp:op.ab,home:me.home,my:me.score,their:op.score}}}
   if(!Object.keys(m).length)throw new Error('no games');S.espn[w]=m}}
+
+// Yahoo-style matchup text: "Sun 1:00 PM vs Ind", "Q3 4:12 · 14-10 @ NE", "Final W 31-21 @ LAC"
+const KEEP=new Set(['NYJ','NYG','LAC','LAR']);const cap=a=>a.length>2&&!KEEP.has(a)?a[0]+a.slice(1).toLowerCase():a;
+function matchup(g){
+  if(!g)return 'Bye';
+  const vs=(g.home?'vs ':'@ ')+cap(g.opp);
+  const sc=g.my!=null&&g.their!=null&&g.my!==''?`${g.my}-${g.their}`:'';
+  if(g.state==='post'){const r=sc?(+g.my>+g.their?'W ':+g.my<+g.their?'L ':'T ')+sc+' ':'';return `Final ${r}${vs}`}
+  if(g.state==='in')return `${g.clock||'Live'}${sc?' · '+sc:''} ${vs}`;
+  if(!g.kick)return vs;
+  const t=new Date(g.kick);if(isNaN(t))return vs;
+  const day=t.toLocaleDateString([], {weekday:'short'});
+  const time=t.getHours()===12&&t.getMinutes()===0&&/T12:00:00$/.test(g.kick)?'':' '+t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(' ','\u202f').toLowerCase();
+  return `${day}${time} ${vs}`}
 
 // ---------------------------------------------------------------- model
 const OUT=new Set(['out','ir','pup','sus','suspended','doubtful_out']);
 function model(){
   if(!S.L)return null;
   const teams=S.L.slice(0,2).map(t=>{
-    const T={...t,actual:0,live:0,vari:0,wk:{}};
+    const T={...t,actual:0,live:0,rems:[],wk:{}};
     for(const w of WEEKS){
       const st=S.stats[w],pj=S.proj[w],es=S.espn[w];
-      let act=0,live=0,leftSum=0,n=0;
+      let act=0,live=0;
       const rows=(t.weeks[w]||[]).map(p=>{
         const isD=p.slot==='DEF';
         const info=isD?{sid:defAbbr(p.name),pos:'DEF',team:defAbbr(p.name),inj:''}:S.idx[norm(p.name)];
@@ -170,24 +193,44 @@ function model(){
         const pts=done?p.final:sl?score(pos,sl):0;
         const pre=p.proj!=null?p.proj:pj&&sid&&pj[sid]?score(pos,pj[sid]):null;
         const out=OUT.has(String(info&&info.inj||'').toLowerCase());
-        const lv=pts+(out?0:(pre||0)*left);
+        const rem=out?0:Math.max(0,(pre||0)*left);
+        const lv=pts+rem;
         const starter=p.slot!=='BN'&&p.slot!=='IR';
-        if(starter){act+=pts;live+=lv;leftSum+=left;n++}
-        const gameTxt=done?'Final (Yahoo)':!info?'not found - check spelling':es?(game?game.detail:'Bye'):'';
+        if(starter){act+=pts;live+=lv;if(rem>0)T.rems.push(rem)}
+        const gameTxt=!info?'not found - check spelling':es?matchup(game):'';
         return {...p,pos,nfl:team,pts,pre,lv,starter,found:!!info,inj:info?info.inj:'',state:game?game.state:'',game:gameTxt};
       });
-      const frac=n?leftSum/n:0;
-      T.wk[w]={rows,act,live,frac};
-      T.actual+=act;T.live+=live;T.vari+=t.sd**2*frac;
+      T.wk[w]={rows,act,live,left:rows.some(r=>r.starter&&r.state!=='post'&&r.game!=='Bye'&&!/^Final/.test(r.game))};
+      T.actual+=act;T.live+=live;
     }
     return T});
   if(teams.length<2)return null;
-  const [a,b]=teams,sd=Math.sqrt(a.vari+b.vari),d=a.live-b.live;
-  const pa=sd<0.01?(d<0?1:d>0?0:0.5):0.5*(1+erf(-d/(sd*Math.SQRT2)));
-  a.pct=Math.round(pa*1000)/10;b.pct=Math.round((1-pa)*1000)/10;
+  const wa=simulate(teams[0],teams[1]);
+  teams[0].win=Math.round(wa*1000)/10;teams[1].win=Math.round((1-wa)*1000)/10;
   return teams}
-function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);
-  return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+
+// ---------------------------------------------------------------- win odds: 10,000 simulations
+// Each starter's points still to come ~ Gamma with
+//   mean = remaining projection x (1 + team's 2026 bias / team's average weekly projection)
+//   variance = remaining projection x (team's 2026 sd^2 / team's average weekly projection)
+// so a full week adds up to the team's real 2026 spread around its projection, a player's share of the
+// uncertainty is proportional to the points he still has to score, and finished players add none.
+const SIMS=10000;let simKey='',simVal=0.5;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function normal(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function gamma(k,r){if(k<1)return gamma(k+1,r)*Math.pow(r()||1e-12,1/k);
+  const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=normal(r);v=1+c*x}while(v<=0);v=v*v*v;const u=r();
+    if(u<1-0.0331*x*x*x*x||Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}}
+function parts(t){const f=Math.max(0.2,1+t.bias/t.avg),k=t.sd*t.sd/t.avg;
+  return t.rems.map(r=>{const m=r*f,v=r*k;return [m*m/v,v/m]})}
+function simulate(a,b){
+  const key=JSON.stringify([a.actual,a.rems,a.sd,a.bias,a.avg,b.actual,b.rems,b.sd,b.bias,b.avg]);
+  if(key===simKey)return simVal;
+  const pa=parts(a),pb=parts(b),r=mulberry(20261215);let win=0;
+  for(let i=0;i<SIMS;i++){let x=a.actual,y=b.actual;
+    for(const [k,th] of pa)x+=gamma(k,r)*th;for(const [k,th] of pb)y+=gamma(k,r)*th;
+    win+=x>y?1:x===y?0.5:0}
+  simKey=key;simVal=win/SIMS;return simVal}
 
 // ---------------------------------------------------------------- view
 const C=['var(--a)','var(--b)'];let wk=null;
@@ -195,23 +238,29 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const f1=n=>n==null?'–':Number(n).toFixed(1);const f2=n=>n==null?'–':Number(n).toFixed(2);
 const ord=n=>n?n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th')+' seed':'';
 const SL={FLEX:'W/R/T'};
+const INJ={questionable:'Q',doubtful:'D',out:'O',ir:'IR',pup:'PUP',sus:'SUSP',suspended:'SUSP'};
+const injAbbr=x=>INJ[String(x).toLowerCase()]||String(x);
+const initials=t=>esc(String(t.name||t.owner).replace(/[^A-Za-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase());
+function logo(t){const fb=`<span class="lg mono"${t.logo?' hidden':''}>${initials(t)}</span>`;
+  if(!t.logo)return fb;
+  return `<img class="lg" src="${esc(t.logo)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${fb}`}
 function draw(){
   const T=model();
   const errs=Object.entries(S.err).map(([k,v])=>`<div class="err">${esc(k)} didn't load (retrying; showing last good data): ${esc(v)}</div>`);
   if(S.bad.length)errs.push(`<div class="err">lineups.txt has lines the page couldn't read: ${esc(S.bad.slice(0,5).join(' · '))}</div>`);
   document.getElementById('errs').innerHTML=errs.join('');
   if(!T)return;
-  if(wk===null)wk=(T[0].wk[WEEKS[0]].frac===0&&S.espn[WEEKS[0]])?WEEKS[1]:WEEKS[0];
-  document.getElementById('duel').innerHTML=T.map((t,i)=>`<div class="side" style="--c:${C[i]}"><div class="nm">${esc(t.name)}</div><div class="ow">${esc([t.owner,ord(t.seed)].filter(Boolean).join(' · '))}</div>
+  if(wk===null)wk=(!T[0].wk[WEEKS[0]].left&&!T[1].wk[WEEKS[0]].left&&S.espn[WEEKS[0]])?WEEKS[1]:WEEKS[0];
+  document.getElementById('duel').innerHTML=T.map((t,i)=>`<div class="side" style="--c:${C[i]}"><div class="tl">${logo(t)}<div><div class="nm">${esc(t.name)}</div><div class="ow">${esc([t.owner,t.record,ord(t.seed)].filter(Boolean).join(' · '))}</div></div></div>
     <div class="big">${f1(t.actual)}</div><div class="pj">Live projection <b>${f1(t.live)}</b></div></div>`+(i?'':'<div class="vs">vs</div>')).join('');
-  const wa=Math.round((100-T[0].pct)*10)/10,wb=Math.round((100-T[1].pct)*10)/10;
-  document.getElementById('odds').innerHTML=`<div class="oa" style="width:${Math.min(Math.max(wa,8),92)}%">${esc(T[0].owner)} ${wa}%</div><div class="ob" style="width:${Math.min(Math.max(wb,8),92)}%">${wb}% ${esc(T[1].owner)}</div>`;
+  const wa=T[0].win,wb=T[1].win;
+  document.getElementById('odds').innerHTML=`<div class="ol"><span style="color:var(--a)">${esc(T[0].owner)} <b>${wa}%</b></span><span style="color:var(--b)"><b>${wb}%</b> ${esc(T[1].owner)}</span></div><div class="ob2"><i style="width:${wa}%;background:var(--a)"></i><i style="width:${wb}%;background:var(--b)"></i></div>`;
   const hi=T[0].live>=T[1].live?T[0]:T[1],lo=hi===T[0]?T[1]:T[0];
-  document.getElementById('cap').textContent=`Chance to win and avoid the Sacko. ${hi.owner} is projected to finish ahead by ${Math.abs(T[0].live-T[1].live).toFixed(1)} points, leaving ${lo.owner} with the Sacko.`;
+  document.getElementById('cap').textContent=`Chance to win and avoid the Sacko, from 10,000 simulations of the games left. ${hi.owner} is projected to finish ahead by ${Math.abs(T[0].live-T[1].live).toFixed(1)} points.`;
   document.getElementById('tabs').innerHTML=WEEKS.map(w=>`<button aria-pressed="${w===wk}" data-w="${w}">Week ${w}</button>`).join('');
   document.getElementById('ros').innerHTML=T.map((t,i)=>{const X=t.wk[wk],st=X.rows.filter(p=>p.starter),bn=X.rows.filter(p=>!p.starter);
     const row=p=>`<div class="row ${p.starter?'':'bn'} ${p.state==='in'?'live':''}"><span class="slot">${esc(SL[p.slot]||p.slot)}</span>
-      <span class="pl"><b>${esc(p.name)}</b><small>${esc([p.pos,p.nfl,p.game,p.inj].filter(Boolean).join(' · '))}</small></span>
+      <span class="pl"><b>${esc(p.name)}${p.inj?` <i class="inj">${esc(injAbbr(p.inj))}</i>`:''}</b><small>${esc([p.nfl,p.pos].filter(Boolean).join(' - '))}</small><small class="gm${p.state==='in'?' on':''}">${esc(p.game)}${p.final!=null?' · Yahoo final':''}</small></span>
       <span class="num">${f2(p.pts)}<small>pts</small></span><span class="num">${f2(p.lv)}<small>${p.pre==null?'no proj':'proj'}</small></span></div>`;
     return `<section class="team" style="--c:${C[i]}"><h2>${esc(t.owner)} · week ${wk}</h2>
       <div class="wk"><div class="cell">Points<br><b>${f1(X.act)}</b></div><div class="cell">Live projection<br><b>${f1(X.live)}</b></div></div>
