@@ -45,7 +45,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .live .pl small.gm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:5px;vertical-align:1px;animation:p 1.4s infinite}
 @keyframes p{50%{opacity:.25}}
 .sec{margin:12px 0 2px;font-size:12px;color:var(--mut);font-weight:800}
-.err{background:#3a1d12;color:#ffc9b3;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px}
+.err{background:#3a1d12;color:#ffc9b3;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px}.err.note{background:#2a2617;color:#f1e2a6}
 footer{color:var(--mut);font-size:12.5px;padding:24px 16px 40px;max-width:1180px;margin:auto}
 </style></head><body>
 <header><h1>Sacko watch</h1><p>TOB Fantasy 2026 · weeks 15 + 16 combined · lowest total takes the 9/9/9 challenge</p></header>
@@ -61,21 +61,25 @@ footer{color:var(--mut);font-size:12.5px;padding:24px 16px 40px;max-width:1180px
 <script>
 {
 // ---------------------------------------------------------------- setup
-const SEASON=2026,WEEKS=[15,16];
+const SEASON=2026,WEEKS=[15,16],THURSDAY={15:'2026-12-17',16:'2026-12-24'};
 const gh=location.hostname.endsWith('.github.io');
-const owner=gh?location.hostname.split('.')[0]:'';
-const repo=gh?(location.pathname.split('/')[1]||owner+'.github.io'):'';
+// lineups.txt always comes from the GitHub repo, so edits there show up wherever the page is hosted
+const local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const owner=gh?location.hostname.split('.')[0]:'jayanjoshi7';
+const repo=gh?(location.pathname.split('/')[1]||owner+'.github.io'):'sacko-watch';
 const POS='position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF';
 const CFG=Object.assign({
-  lineups:()=>gh?`https://raw.githubusercontent.com/${owner}/${repo}/main/lineups.txt?t=${Date.now()}`:'lineups.txt?t='+Date.now(),
-  edited:()=>gh?`https://api.github.com/repos/${owner}/${repo}/commits?path=lineups.txt&per_page=1`:null,
+  lineups:()=>!local?`https://raw.githubusercontent.com/${owner}/${repo}/main/lineups.txt?t=${Date.now()}`:'lineups.txt?t='+Date.now(),
+  edited:()=>!local?`https://api.github.com/repos/${owner}/${repo}/commits?path=lineups.txt&per_page=1`:null,
   stats:w=>`https://api.sleeper.app/stats/nfl/${SEASON}/${w}?season_type=regular&${POS}`,
   stats2:w=>`https://api.sleeper.app/v1/stats/nfl/regular/${SEASON}/${w}`,
   proj:w=>`https://api.sleeper.app/projections/nfl/${SEASON}/${w}?season_type=regular&${POS}`,
   proj2:w=>`https://api.sleeper.app/v1/projections/nfl/regular/${SEASON}/${w}`,
   players:()=>'https://api.sleeper.app/v1/players/nfl',
-  espn:w=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}`,
-  espn2:w=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${SEASON}`,
+  espnUrls:w=>[`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}`,
+    `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${SEASON}`,
+    `https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}`,
+    `https://cdn.espn.com/core/nfl/scoreboard?xhr=1&seasontype=2&week=${w}`],
   sched:()=>`https://api.sleeper.app/schedule/nfl/regular/${SEASON}`
 },window.SACKO_CFG||{});
 
@@ -101,13 +105,21 @@ const SLOTS={QB:'QB',WR:'WR',RB:'RB',TE:'TE',FLEX:'FLEX','W/R/T':'FLEX',WRT:'FLE
 
 // ---------------------------------------------------------------- lineup file
 function parse(txt){
-  const teams=[],bad=[];let tm=null,wk=null;
+  const teams=[],bad=[],kick={};let tm=null,wk=null;
   for(const raw of txt.split(/\r?\n/)){
     const line=raw.replace(/#.*/,'').trim();if(!line)continue;
     let m;
     if(m=line.match(/^TEAM\s+(.+)$/i)){const p=m[1].split('|').map(x=>x.trim());
       const kv={};for(const x of p.slice(2)){const m2=x.match(/^(\w+)\s+(\S.*)$/);if(m2)kv[m2[1].toLowerCase()]=/^-?[\d.]+$/.test(m2[2])?+m2[2]:m2[2]}
       tm={owner:p[0],name:p[1]||p[0],seed:kv.seed||0,record:typeof kv.record==='string'?kv.record:'',sd:kv.sd||22,bias:kv.bias||0,avg:kv.avg||120,logo:typeof kv.logo==='string'?kv.logo:'',weeks:{}};teams.push(tm);wk=null;continue}
+    if(m=line.match(/^KICKOFF\s+(\d+)\s+(Thu|Fri|Sat|Sun|Mon|Tue|Wed)\w*\s+(\d{1,2}):(\d{2})\s*(am|pm)\s+([A-Za-z]{2,3})\s+(vs\.?|@)\s+([A-Za-z]{2,3})$/i)){
+      const kw=+m[1],off=['thu','fri','sat','sun','mon','tue','wed'].indexOf(m[2].toLowerCase()),base=THURSDAY[kw];
+      if(!base||off<0){bad.push(raw.trim());continue}
+      let h=+m[3]%12;if(m[5].toLowerCase()==='pm')h+=12;
+      const dt=new Date(base+'T00:00:00Z');dt.setUTCDate(dt.getUTCDate()+off);
+      const iso=dt.toISOString().slice(0,10)+`T${String(h).padStart(2,'0')}:${m[4]}:00-06:00`;
+      const me=nfl(m[6]),op=nfl(m[8]),home=!/@/.test(m[7]);
+      (kick[kw]=kick[kw]||{});kick[kw][me]={kick:iso,me,opp:op,home};kick[kw][op]={kick:iso,me:op,opp:me,home:!home};continue}
     if(m=line.match(/^WEEK\s+(\d+)/i)){wk=+m[1];if(tm)tm.weeks[wk]=[];continue}
     if(m=line.match(/^SAME\s+AS\s+(\d+)/i)){if(tm&&wk)tm.weeks[wk]='same:'+m[1];continue}
     const parts=line.split('|').map(x=>x.trim()),sp=parts[0].split(/\s+/),slot=SLOTS[sp[0].toUpperCase()];
@@ -117,10 +129,10 @@ function parse(txt){
     tm.weeks[wk].push(p);
   }
   for(const t of teams)for(const w in t.weeks)if(typeof t.weeks[w]==='string')t.weeks[w]=(t.weeks[t.weeks[w].slice(5)]||[]).map(p=>({...p,proj:null,final:null}));
-  return {teams,bad}}
+  return {teams,bad,kick}}
 
 // ---------------------------------------------------------------- state + loaders
-const S={L:null,bad:[],idx:{},stats:{},proj:{},espn:{},err:{},edited:null,playersDb:false};
+const S={L:null,bad:[],kick:{},note:'',idx:{},stats:{},proj:{},espn:{},err:{},edited:null,playersDb:false};
 async function j(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(r.status+' '+url.split('?')[0]);return r.json()}
 function index(rows){if(!Array.isArray(rows))return;for(const r of rows){const p=r&&r.player;if(!p||!r.player_id)continue;
   const pos=p.position||'';if(pos==='DEF')continue;const k=norm((p.first_name||'')+' '+(p.last_name||''));
@@ -129,7 +141,7 @@ const byId=d=>{const m={};if(Array.isArray(d)){for(const r of d)if(r&&r.player_i
 async function either(a,b){try{const d=await j(a);index(d);return byId(d)}catch(e){return byId(await j(b))}}
 async function guard(name,fn){try{await fn();delete S.err[name]}catch(e){S.err[name]=e.message||String(e)}draw()}
 const loadLineups=()=>guard('Lineup file',async()=>{const r=await fetch(CFG.lineups(),{cache:'no-store'});if(!r.ok)throw new Error(r.status+' lineups.txt');
-  const p=parse(await r.text());if(p.teams.length<2)throw new Error('lineups.txt needs two TEAM sections');S.L=p.teams;S.bad=p.bad});
+  const p=parse(await r.text());if(p.teams.length<2)throw new Error('lineups.txt needs two TEAM sections');S.L=p.teams;S.bad=p.bad;S.kick=p.kick});
 const loadEdited=async()=>{const u=CFG.edited();if(!u)return;try{const d=await j(u);S.edited=d[0].commit.committer.date;draw()}catch(e){}};
 const loadStats=()=>guard('Live stats',async()=>{for(const w of WEEKS)S.stats[w]=await either(CFG.stats(w),CFG.stats2(w))});
 const loadProj=()=>guard('Projections',async()=>{for(const w of WEEKS)S.proj[w]=await either(CFG.proj(w),CFG.proj2(w));await fillMissing()});
@@ -141,16 +153,20 @@ async function fillMissing(){
   for(const id in db){const p=db[id];if(!['QB','RB','WR','TE','K'].includes(p.position))continue;
     const k=norm(p.full_name||((p.first_name||'')+' '+(p.last_name||'')));
     if(!S.idx[k]||!S.idx[k].team)S.idx[k]={sid:id,pos:p.position,team:nfl(p.team),inj:p.injury_status||''}}}
-const loadEspn=()=>guard('Game clock',async()=>{try{await espnAll()}catch(e){await schedAll()}});
-async function schedAll(){const d=await j(CFG.sched());for(const w of WEEKS){const m={};
-  for(const gm of d.filter(x=>+x.week===w)){const st=gm.status==='complete'?'post':gm.status==='in_progress'?'in':'pre';
-    const base={state:st,left:st==='post'?0:st==='in'?0.5:1,clock:st==='in'?'Live':'',kick:gm.date?gm.date+'T12:00:00':''};
-    const h=nfl(gm.home),a=nfl(gm.away);
-    m[h]={...base,me:h,opp:a,home:true,my:null,their:null,dateOnly:true};m[a]={...base,me:a,opp:h,home:false,my:null,their:null,dateOnly:true}}
-  S.espn[w]=m}}
-async function espnAll(){for(const w of WEEKS){let d=await j(CFG.espn(w));
-  if(String(d.season&&d.season.year||SEASON)!==String(SEASON)||!(d.events||[]).length)d=await j(CFG.espn2(w));const m={};
-  for(const e of d.events||[]){const c=e.competitions[0],st=c.status,state=st.type.state,per=+st.period||0,clk=+st.clock||0;
+const loadEspn=()=>guard('Game clock',async()=>{
+  try{await espnAll();S.note=''}
+  catch(e){S.note='Live clock and scores are unavailable right now (ESPN: '+(e.message||e)+'). Showing kickoff times and Final / In progress only.';
+    await fallbackGames()}});
+let espnPick=0;
+async function espnWeek(w){const urls=CFG.espnUrls(w);let last;
+  for(let k=0;k<urls.length;k++){const i=(espnPick+k)%urls.length;
+    try{const d=await j(urls[i]);const sb=d.content&&d.content.sbData||d;
+      const yr=sb.season&&sb.season.year;if(yr&&+yr!==SEASON)throw new Error('season '+yr);
+      const ev=sb.events||[];if(!ev.length)throw new Error('no games');espnPick=i;return ev}
+    catch(e){last=e}}
+  throw last}
+async function espnAll(){for(const w of WEEKS){const evs=await espnWeek(w);const m={};
+  for(const e of evs){const c=e.competitions[0],st=c.status,state=st.type.state,per=+st.period||0,clk=+st.clock||0;
     const left=state==='post'?0:state==='pre'?1:per>4?0.02:Math.max(0,((4-per)*900+clk)/3600);
     const half=/HALFTIME/.test(st.type.name||'')||/half/i.test(st.type.shortDetail||'');
     const clock=state!=='in'?'':half?'Halftime':(per>4?'OT ':'Q'+per+' ')+(st.displayClock||'');
@@ -158,6 +174,22 @@ async function espnAll(){for(const w of WEEKS){let d=await j(CFG.espn(w));
     for(const me of sides){const op=sides.find(x=>x!==me);if(!op)continue;
       m[me.ab]={state,left,clock,kick:e.date||c.date||'',me:me.ab,opp:op.ab,home:me.home,my:me.score,their:op.score}}}
   if(!Object.keys(m).length)throw new Error('no games');S.espn[w]=m}}
+// Without ESPN: kickoff times from KICKOFF lines in lineups.txt, Final / In progress from Sleeper's schedule,
+// and the share of a game left estimated from how long ago it kicked off (a game takes ~3h10m).
+async function fallbackGames(){
+  let sched=null;try{sched=await j(CFG.sched())}catch(e){}
+  const now=Date.now();
+  for(const w of WEEKS){const m={},K=S.kick[w]||{};
+    for(const ab in K){const k=K[ab],t=Date.parse(k.kick),el=(now-t)/60000;
+      const state=el<0?'pre':el>200?'post':'in';
+      m[ab]={state,left:state==='pre'?1:state==='post'?0:Math.min(1,Math.max(0.03,1-el/190)),clock:state==='in'?'In progress':'',kick:k.kick,me:k.me,opp:k.opp,home:k.home,my:null,their:null}}
+    if(Array.isArray(sched))for(const gm of sched.filter(x=>+x.week===w)){
+      const st=gm.status==='complete'?'post':gm.status==='in_progress'?'in':'pre',h=nfl(gm.home),a=nfl(gm.away);
+      for(const [me,op,home] of [[h,a,true],[a,h,false]]){const cur=m[me];
+        if(cur){if(st==='post'){cur.state='post';cur.left=0}else if(st==='in'&&cur.state==='pre'){cur.state='in';cur.left=0.97;cur.clock='In progress'}else if(st==='pre'&&cur.state!=='pre'&&!cur.left){cur.state='in';cur.left=0.05;cur.clock='In progress'}}
+        else m[me]={state:st,left:st==='post'?0:st==='in'?0.5:1,clock:st==='in'?'In progress':'',kick:gm.date?gm.date+'T12:00:00':'',me,opp:op,home,my:null,their:null,dateOnly:true}}}
+    if(Object.keys(m).length)S.espn[w]=m;else delete S.espn[w]}
+  if(!WEEKS.some(w=>S.espn[w]))throw new Error('no schedule')}
 
 // Yahoo-style matchup text: "Sun 1:00 PM vs Ind", "Q3 4:12 · 14-10 @ NE", "Final W 31-21 @ LAC"
 const KEEP=new Set(['NYJ','NYG','LAC','LAR']);const cap=a=>a.length>2&&!KEEP.has(a)?a[0]+a.slice(1).toLowerCase():a;
@@ -251,6 +283,7 @@ function logo(t){const fb=`<span class="lg mono"${t.logo?' hidden':''}>${initial
 function draw(){
   const T=model();
   const errs=Object.entries(S.err).map(([k,v])=>`<div class="err">${esc(k)} didn't load (retrying; showing last good data): ${esc(v)}</div>`);
+  if(S.note)errs.push(`<div class="err note">${esc(S.note)}</div>`);
   if(S.bad.length)errs.push(`<div class="err">lineups.txt has lines the page couldn't read: ${esc(S.bad.slice(0,5).join(' · '))}</div>`);
   document.getElementById('errs').innerHTML=errs.join('');
   if(!T)return;

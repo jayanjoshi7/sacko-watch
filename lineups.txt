@@ -16,6 +16,25 @@
 # Week 16 copies week 15's lineup (without proj/final numbers) until you replace
 # "SAME AS 15" with its own list.
 
+# KICKOFF times (Central), from Yahoo. Used whenever ESPN's live feed can't be reached.
+# Format:  KICKOFF week  day  time  TEAM vs|@ OPPONENT
+KICKOFF 15 Thu 7:15 pm  LAC vs SF
+KICKOFF 15 Sat 4:00 pm  PHI vs SEA
+KICKOFF 15 Sun 12:00 pm TEN vs IND
+KICKOFF 15 Sun 12:00 pm GB vs MIA
+KICKOFF 15 Sun 12:00 pm WAS vs ATL
+KICKOFF 15 Sun 12:00 pm PIT vs BAL
+KICKOFF 15 Sun 12:00 pm CAR vs CIN
+KICKOFF 15 Sun 12:00 pm TB vs NO
+KICKOFF 15 Sun 12:00 pm HOU vs JAX
+KICKOFF 15 Sun 12:00 pm NYG vs CLE
+KICKOFF 15 Sun 3:05 pm  ARI vs NYJ
+KICKOFF 15 Sun 3:25 pm  LV vs DEN
+KICKOFF 15 Sun 7:20 pm  MIN vs DET
+KICKOFF 15 Mon 7:15 pm  KC vs NE
+# Add week 16 lines the same way once the times are set, e.g.  KICKOFF 16 Sun 12:00 pm KC vs DEN
+
+
 TEAM Charlie | Jacks(on) my Pineiro | record 5-9 | seed 11 | logo charlie.png | sd 22.1 | bias -3.3 | avg 123.0
 
 WEEK 15
