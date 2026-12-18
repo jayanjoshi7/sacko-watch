@@ -1,0 +1,60 @@
+# SACKO WATCH LINEUPS - edit this file whenever Charlie or Kamal changes a lineup.
+# On GitHub: open this file, tap the pencil, change the lines, Commit changes.
+# The site picks up the change within a minute.
+#
+# One player per line:  SLOT  Player Name
+# Slots: QB, WR, RB, TE, FLEX, K, DEF, BN   (DEF uses the team name, e.g. DEF Texans)
+# Spell names the way Yahoo does. Position and NFL team are filled in automatically.
+#
+# Week 16 copies week 15 until you replace "SAME AS 15" with its own list.
+#
+# !! These lineups were filled in from the week 14 rosters as a STARTING GUESS.
+# !! Check them against Yahoo's week 15 matchup page and fix any starters or pickups.
+
+TEAM Charlie | Jacks(on) my Pineiro | seed 11 | sd 21.3
+
+WEEK 15
+QB   Lamar Jackson
+WR   Justin Jefferson
+WR   Jaylen Waddle
+WR   Josh Downs
+RB   Kenneth Walker III
+RB   Tony Pollard
+TE   Travis Kelce
+FLEX Christian Watson
+K    Eddy Pineiro
+DEF  Texans
+BN   Patrick Mahomes
+BN   Austin Ekeler
+BN   Keaton Mitchell
+BN   Tyler Allgeier
+BN   Malik Washington
+BN   Mike Gesicki
+BN   Chase McLaughlin
+
+WEEK 16
+SAME AS 15
+
+
+TEAM Kamal | Jayan Daniels | seed 12 | sd 25.4
+
+WEEK 15
+QB   Jordan Love
+WR   Ladd McConkey
+WR   Rashee Rice
+WR   Chris Godwin Jr.
+RB   Saquon Barkley
+RB   Ashton Jeanty
+TE   Dallas Goedert
+FLEX Carnell Tate
+K    Will Reichard
+DEF  49ers
+BN   Isaiah Likely
+BN   Omar Cooper Jr.
+BN   Jacory Croskey-Merritt
+BN   Pat Bryant
+BN   Will Shipley
+BN   Xavier Restrepo
+
+WEEK 16
+SAME AS 15

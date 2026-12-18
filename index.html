@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sacko watch 2026</title>
+<meta name="description" content="Live tracker for the TOB Fantasy 2026 Sacko: weeks 15 and 16 combined score, live projections and odds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141210;--ink:#f3ece2;--mut:#a39a8d;--line:#2e2a25;--a:#ff5a1f;--b:#3ec5ff;--warn:#ffd23f;--card:#1c1916}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em}
+.wrap{max-width:1180px;margin:auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:22px 16px 8px;max-width:1180px;margin:auto}
+header h1{font-size:clamp(34px,7vw,56px);line-height:1;margin:0}
+header p{color:var(--mut);margin:6px 0 0}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;margin-top:14px}
+.side{background:var(--card);border-radius:14px;padding:16px;border-top:6px solid var(--c)}
+.side .nm{font-weight:800;font-size:17px}.side .ow{color:var(--mut);font-size:13px}
+.side .big{font-size:clamp(44px,9vw,76px);line-height:1;margin-top:8px}
+.side .pj{font-size:15px;color:var(--mut)}.side .pj b{color:var(--ink)}
+.vs{display:grid;place-items:center;font-family:Anton;color:var(--mut);font-size:22px}
+.odds{margin:14px 0 4px;height:42px;border-radius:10px;overflow:hidden;display:flex;font-weight:800}
+.odds div{display:flex;align-items:center;padding:0 12px;white-space:nowrap;transition:width .6s}
+.odds .oa{background:var(--a);color:#1a0d05}.odds .ob{background:var(--b);color:#03131c;justify-content:flex-end}
+.cap{color:var(--mut);font-size:13px}
+.wk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.wk .cell{background:var(--card);border-radius:10px;padding:10px 12px}
+.wk .cell b{font-size:20px;font-family:Anton;font-weight:400}
+nav{display:flex;gap:8px;margin:22px 0 10px;flex-wrap:wrap}
+nav button{font:600 15px Inter,system-ui;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.rosters{grid-template-columns:minmax(0,1fr)}.duel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vs{display:none}}
+.team h2{font-size:24px;margin:4px 0 8px;color:var(--c)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 62px 62px;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line)}
+.row.bn{opacity:.55}
+.slot{font-size:12px;font-weight:800;color:var(--mut)}
+.pl b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small{color:var(--mut);font-size:12.5px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.num small{display:block;color:var(--mut);font-size:12px}
+.live .pl small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:5px;vertical-align:1px;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+.sec{margin:12px 0 2px;font-size:12px;color:var(--mut);font-weight:800}
+.err{background:#3a1d12;color:#ffc9b3;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px}
+footer{color:var(--mut);font-size:12.5px;padding:24px 16px 40px;max-width:1180px;margin:auto}
+</style></head><body>
+<header><h1>Sacko watch</h1><p>TOB Fantasy 2026 · weeks 15 + 16 combined · lowest total takes the 9/9/9 challenge</p></header>
+<div class="wrap">
+  <div class="duel" id="duel"><div class="side">Loading lineups…</div></div>
+  <div class="odds" id="odds"></div>
+  <div class="cap" id="cap"></div>
+  <div id="errs"></div>
+  <nav id="tabs"></nav>
+  <div class="rosters" id="ros"></div>
+</div>
+<footer>Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats, game clocks and projections update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR); totals can differ slightly from Yahoo after stat corrections. Live projection = points so far + each starter's pre-game projection times the share of his game left. Sacko odds use how far each team has landed from its projection in 2026 only.</footer>
+<script>
+{
+// ---------------------------------------------------------------- setup
+const SEASON=2026,WEEKS=[15,16];
+const gh=location.hostname.endsWith('.github.io');
+const owner=gh?location.hostname.split('.')[0]:'';
+const repo=gh?(location.pathname.split('/')[1]||owner+'.github.io'):'';
+const POS='position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF';
+const CFG=Object.assign({
+  lineups:()=>gh?`https://raw.githubusercontent.com/${owner}/${repo}/main/lineups.txt?t=${Date.now()}`:'lineups.txt?t='+Date.now(),
+  edited:()=>gh?`https://api.github.com/repos/${owner}/${repo}/commits?path=lineups.txt&per_page=1`:null,
+  stats:w=>`https://api.sleeper.app/stats/nfl/${SEASON}/${w}?season_type=regular&${POS}`,
+  stats2:w=>`https://api.sleeper.app/v1/stats/nfl/regular/${SEASON}/${w}`,
+  proj:w=>`https://api.sleeper.app/projections/nfl/${SEASON}/${w}?season_type=regular&${POS}`,
+  proj2:w=>`https://api.sleeper.app/v1/projections/nfl/regular/${SEASON}/${w}`,
+  players:()=>'https://api.sleeper.app/v1/players/nfl',
+  espn:w=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${SEASON}`
+},window.SACKO_CFG||{});
+
+// ---------------------------------------------------------------- TOB scoring (charter)
+const g=(s,k)=>+(s[k]||0);
+function offense(s){return g(s,'pass_yd')/25+4*g(s,'pass_td')-g(s,'pass_int')+(g(s,'rush_yd')+g(s,'rec_yd'))/10
+  +6*(g(s,'rush_td')+g(s,'rec_td')+g(s,'kr_td')+g(s,'pr_td')+g(s,'st_td')+g(s,'fum_rec_td'))+0.75*g(s,'rec')
+  +2*(g(s,'pass_2pt')+g(s,'rush_2pt')+g(s,'rec_2pt'))-2*g(s,'fum_lost')}
+function kicker(s){let fg=g(s,'fgm_yds')/10;
+  if(!fg)fg=(g(s,'fgm_0_19')*18+g(s,'fgm_20_29')*25+g(s,'fgm_30_39')*35+g(s,'fgm_40_49')*45+g(s,'fgm_50p')*53)/10;
+  if(!fg&&g(s,'fgm'))fg=g(s,'fgm')*3.7;
+  return fg+g(s,'xpm')-g(s,'xpmiss')-3*g(s,'fgmiss_0_19')-2*g(s,'fgmiss_20_29')-g(s,'fgmiss_30_39')}
+function defense(s){let p=g(s,'sack')+2*g(s,'int')+2*g(s,'fum_rec')+6*(g(s,'def_td')+g(s,'def_st_td'))+2*g(s,'safe')+2*g(s,'blk_kick');
+  if(s.pts_allow!=null&&s.pts_allow!==''){const a=+s.pts_allow;p+=a===0?10:a<=6?7:a<=13?4:a<=20?1:a<=27?0:a<=34?-1:-4}return p}
+const score=(pos,s)=>pos==='DEF'?defense(s):pos==='K'?kicker(s):offense(s);
+
+// ---------------------------------------------------------------- names
+const ALIAS={WSH:'WAS',JAC:'JAX',LA:'LAR',SD:'LAC',OAK:'LV'};const nfl=a=>ALIAS[(a||'').toUpperCase()]||(a||'').toUpperCase();
+const norm=n=>String(n||'').toLowerCase().replace(/[.'’-]/g,' ').replace(/[^a-z ]/g,'').split(/\s+/).filter(w=>w&&!['jr','sr','ii','iii','iv','v'].includes(w)).join(' ');
+const TEAMS={cardinals:'ARI',falcons:'ATL',ravens:'BAL',bills:'BUF',panthers:'CAR',bears:'CHI',bengals:'CIN',browns:'CLE',cowboys:'DAL',broncos:'DEN',lions:'DET',packers:'GB',texans:'HOU',colts:'IND',jaguars:'JAX',chiefs:'KC',raiders:'LV',chargers:'LAC',rams:'LAR',dolphins:'MIA',vikings:'MIN',patriots:'NE',saints:'NO',giants:'NYG',jets:'NYJ',eagles:'PHI',steelers:'PIT','49ers':'SF',niners:'SF',seahawks:'SEA',buccaneers:'TB',bucs:'TB',titans:'TEN',commanders:'WAS'};
+const defAbbr=n=>{const k=String(n).toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ').pop();return TEAMS[k]||nfl(n)};
+const SLOTS={QB:'QB',WR:'WR',RB:'RB',TE:'TE',FLEX:'FLEX','W/R/T':'FLEX',WRT:'FLEX',K:'K',DEF:'DEF',DST:'DEF','D/ST':'DEF',BN:'BN',BENCH:'BN',IR:'IR'};
+
+// ---------------------------------------------------------------- lineup file
+function parse(txt){
+  const teams=[],bad=[];let tm=null,wk=null;
+  for(const raw of txt.split(/\r?\n/)){
+    const line=raw.replace(/#.*/,'').trim();if(!line)continue;
+    let m;
+    if(m=line.match(/^TEAM\s+(.+)$/i)){const p=m[1].split('|').map(x=>x.trim());
+      tm={owner:p[0],name:p[1]||p[0],seed:+(String(p[2]||'').match(/\d+/)||[0])[0],sd:+(String(p[3]||'').match(/[\d.]+/)||[22])[0],weeks:{}};teams.push(tm);wk=null;continue}
+    if(m=line.match(/^WEEK\s+(\d+)/i)){wk=+m[1];if(tm)tm.weeks[wk]=[];continue}
+    if(m=line.match(/^SAME\s+AS\s+(\d+)/i)){if(tm&&wk)tm.weeks[wk]='same:'+m[1];continue}
+    const sp=line.split(/\s+/),slot=SLOTS[sp[0].toUpperCase()];
+    if(!tm||!wk||!slot||sp.length<2||!Array.isArray(tm.weeks[wk])){bad.push(raw.trim());continue}
+    tm.weeks[wk].push({slot,name:sp.slice(1).join(' ')});
+  }
+  for(const t of teams)for(const w in t.weeks)if(typeof t.weeks[w]==='string')t.weeks[w]=(t.weeks[t.weeks[w].slice(5)]||[]).map(p=>({...p}));
+  return {teams,bad}}
+
+// ---------------------------------------------------------------- state + loaders
+const S={L:null,bad:[],idx:{},stats:{},proj:{},espn:{},err:{},edited:null,playersDb:false};
+async function j(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(r.status+' '+url.split('?')[0]);return r.json()}
+function index(rows){if(!Array.isArray(rows))return;for(const r of rows){const p=r&&r.player;if(!p||!r.player_id)continue;
+  const pos=p.position||'';if(pos==='DEF')continue;const k=norm((p.first_name||'')+' '+(p.last_name||''));
+  if(!S.idx[k])S.idx[k]={sid:r.player_id,pos,team:nfl(r.team||p.team),inj:p.injury_status||''}}}
+const byId=d=>{const m={};if(Array.isArray(d)){for(const r of d)if(r&&r.player_id)m[r.player_id]=r.stats||{}}else if(d)for(const k in d)m[k]=d[k]||{};return m};
+async function either(a,b){try{const d=await j(a);index(d);return byId(d)}catch(e){return byId(await j(b))}}
+async function guard(name,fn){try{await fn();delete S.err[name]}catch(e){S.err[name]=e.message||String(e)}draw()}
+const loadLineups=()=>guard('Lineup file',async()=>{const r=await fetch(CFG.lineups(),{cache:'no-store'});if(!r.ok)throw new Error(r.status+' lineups.txt');
+  const p=parse(await r.text());if(p.teams.length<2)throw new Error('lineups.txt needs two TEAM sections');S.L=p.teams;S.bad=p.bad});
+const loadEdited=async()=>{const u=CFG.edited();if(!u)return;try{const d=await j(u);S.edited=d[0].commit.committer.date;draw()}catch(e){}};
+const loadStats=()=>guard('Live stats',async()=>{for(const w of WEEKS)S.stats[w]=await either(CFG.stats(w),CFG.stats2(w))});
+const loadProj=()=>guard('Projections',async()=>{for(const w of WEEKS)S.proj[w]=await either(CFG.proj(w),CFG.proj2(w));await fillMissing()});
+async function fillMissing(){
+  if(S.playersDb||!S.L)return;
+  const miss=S.L.some(t=>Object.values(t.weeks).some(ps=>ps.some(p=>p.slot!=='DEF'&&!S.idx[norm(p.name)])));
+  if(!miss)return;S.playersDb=true;
+  const db=await j(CFG.players());
+  for(const id in db){const p=db[id];if(!['QB','RB','WR','TE','K'].includes(p.position))continue;
+    const k=norm(p.full_name||((p.first_name||'')+' '+(p.last_name||'')));
+    if(!S.idx[k]||!S.idx[k].team)S.idx[k]={sid:id,pos:p.position,team:nfl(p.team),inj:p.injury_status||''}}}
+const loadEspn=()=>guard('Game clock',async()=>{for(const w of WEEKS){const d=await j(CFG.espn(w));const m={};
+  for(const e of d.events||[]){const c=e.competitions[0],st=c.status,state=st.type.state,per=+st.period||0,clk=+st.clock||0;
+    const left=state==='post'?0:state==='pre'?1:per>4?0.02:Math.max(0,((4-per)*900+clk)/3600);
+    const gm={state,left,detail:st.type.shortDetail||''};for(const t of c.competitors)m[nfl(t.team.abbreviation)]=gm}
+  S.espn[w]=m}});
+
+// ---------------------------------------------------------------- model
+const OUT=new Set(['out','ir','pup','sus','suspended','doubtful_out']);
+function model(){
+  if(!S.L)return null;
+  const teams=S.L.slice(0,2).map(t=>{
+    const T={...t,actual:0,live:0,vari:0,wk:{}};
+    for(const w of WEEKS){
+      const st=S.stats[w],pj=S.proj[w],es=S.espn[w];
+      let act=0,live=0,leftSum=0,n=0;
+      const rows=(t.weeks[w]||[]).map(p=>{
+        const isD=p.slot==='DEF';
+        const info=isD?{sid:defAbbr(p.name),pos:'DEF',team:defAbbr(p.name),inj:''}:S.idx[norm(p.name)];
+        const pos=info?info.pos:'',team=info?info.team:'',sid=info?info.sid:'';
+        const game=es&&team?es[team]:null;
+        const left=es?(game?game.left:0):1;
+        const sl=st&&sid?st[sid]:null;
+        const pts=sl?score(pos,sl):0;
+        const pre=pj&&sid&&pj[sid]?score(pos,pj[sid]):null;
+        const out=OUT.has(String(info&&info.inj||'').toLowerCase());
+        const lv=pts+(out?0:(pre||0)*left);
+        const starter=p.slot!=='BN'&&p.slot!=='IR';
+        if(starter){act+=pts;live+=lv;leftSum+=left;n++}
+        const gameTxt=!info?'not found - check spelling':es?(game?game.detail:'Bye'):'';
+        return {...p,pos,nfl:team,pts,pre,lv,starter,found:!!info,inj:info?info.inj:'',state:game?game.state:'',game:gameTxt};
+      });
+      const frac=n?leftSum/n:0;
+      T.wk[w]={rows,act,live,frac};
+      T.actual+=act;T.live+=live;T.vari+=t.sd**2*frac;
+    }
+    return T});
+  if(teams.length<2)return null;
+  const [a,b]=teams,sd=Math.sqrt(a.vari+b.vari),d=a.live-b.live;
+  const pa=sd<0.01?(d<0?1:d>0?0:0.5):0.5*(1+erf(-d/(sd*Math.SQRT2)));
+  a.pct=Math.round(pa*1000)/10;b.pct=Math.round((1-pa)*1000)/10;
+  return teams}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);
+  return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+
+// ---------------------------------------------------------------- view
+const C=['var(--a)','var(--b)'];let wk=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>n==null?'–':Number(n).toFixed(1);
+const ord=n=>n?n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th')+' seed':'';
+const SL={FLEX:'W/R/T'};
+function draw(){
+  const T=model();
+  const errs=Object.entries(S.err).map(([k,v])=>`<div class="err">${esc(k)} didn't load (retrying; showing last good data): ${esc(v)}</div>`);
+  if(S.bad.length)errs.push(`<div class="err">lineups.txt has lines the page couldn't read: ${esc(S.bad.slice(0,5).join(' · '))}</div>`);
+  document.getElementById('errs').innerHTML=errs.join('');
+  if(!T)return;
+  if(wk===null)wk=(T[0].wk[WEEKS[0]].frac===0&&S.espn[WEEKS[0]])?WEEKS[1]:WEEKS[0];
+  document.getElementById('duel').innerHTML=T.map((t,i)=>`<div class="side" style="--c:${C[i]}"><div class="nm">${esc(t.name)}</div><div class="ow">${esc([t.owner,ord(t.seed)].filter(Boolean).join(' · '))}</div>
+    <div class="big">${f1(t.actual)}</div><div class="pj">Live projection <b>${f1(t.live)}</b></div></div>`+(i?'':'<div class="vs">vs</div>')).join('');
+  document.getElementById('odds').innerHTML=`<div class="oa" style="width:${Math.max(T[0].pct,8)}%">${esc(T[0].owner)} ${T[0].pct}%</div><div class="ob" style="width:${Math.max(T[1].pct,8)}%">${T[1].pct}% ${esc(T[1].owner)}</div>`;
+  const lo=T[0].live<T[1].live?T[0]:T[1];
+  document.getElementById('cap').textContent=`Chance of taking the Sacko. ${lo.owner} is projected to finish last by ${Math.abs(T[0].live-T[1].live).toFixed(1)} points.`;
+  document.getElementById('tabs').innerHTML=WEEKS.map(w=>`<button aria-pressed="${w===wk}" data-w="${w}">Week ${w}</button>`).join('');
+  document.getElementById('ros').innerHTML=T.map((t,i)=>{const X=t.wk[wk],st=X.rows.filter(p=>p.starter),bn=X.rows.filter(p=>!p.starter);
+    const row=p=>`<div class="row ${p.starter?'':'bn'} ${p.state==='in'?'live':''}"><span class="slot">${esc(SL[p.slot]||p.slot)}</span>
+      <span class="pl"><b>${esc(p.name)}</b><small>${esc([p.pos,p.nfl,p.game,p.inj].filter(Boolean).join(' · '))}</small></span>
+      <span class="num">${f1(p.pts)}<small>pts</small></span><span class="num">${f1(p.lv)}<small>${p.pre==null?'no proj':'proj'}</small></span></div>`;
+    return `<section class="team" style="--c:${C[i]}"><h2>${esc(t.owner)} · week ${wk}</h2>
+      <div class="wk"><div class="cell">Points<br><b>${f1(X.act)}</b></div><div class="cell">Live projection<br><b>${f1(X.live)}</b></div></div>
+      <div class="sec">Starters</div>${st.map(row).join('')}${bn.length?'<div class="sec">Bench</div>'+bn.map(row).join(''):''}</section>`}).join('');
+  document.getElementById('upd').textContent=S.edited?' (last edited '+new Date(S.edited).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})+')':'';
+}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){wk=+b.dataset.w;draw()}});
+(async()=>{await loadLineups();loadEdited();
+  await Promise.all([loadProj(),loadStats(),loadEspn()]);
+  setInterval(loadLineups,60000);setInterval(loadEdited,600000);setInterval(()=>{loadStats();loadEspn()},30000);setInterval(loadProj,1800000);})();
+}
+</script></body></html>
