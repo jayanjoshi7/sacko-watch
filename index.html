@@ -301,18 +301,18 @@ function draw(){
   if(!T)return;
   if(wk===null)wk=(!T[0].wk[WEEKS[0]].left&&!T[1].wk[WEEKS[0]].left&&S.espn[WEEKS[0]])?WEEKS[1]:WEEKS[0];
   document.getElementById('duel').innerHTML=T.map((t,i)=>`<div class="side" style="--c:${C[i]}"><div class="tl">${logo(t)}<div><div class="nm">${esc(t.name)}</div><div class="ow">${esc([t.owner,t.record,ord(t.seed)].filter(Boolean).join(' · '))}</div></div></div>
-    <div class="big">${f1(t.actual)}</div><div class="pj">Live projection <b>${f1(t.live)}</b></div></div>`+(i?'':'<div class="vs">vs</div>')).join('');
+    <div class="big">${f2(t.actual)}</div><div class="pj">Live projection <b>${f2(t.live)}</b></div></div>`+(i?'':'<div class="vs">vs</div>')).join('');
   const wa=T[0].win,wb=T[1].win;
   document.getElementById('odds').innerHTML=`<div class="ol"><span style="color:var(--a)">${esc(T[0].owner)} <b>${wa}%</b></span><span style="color:var(--b)"><b>${wb}%</b> ${esc(T[1].owner)}</span></div><div class="ob2"><i style="width:${wa}%;background:var(--a)"></i><i style="width:${wb}%;background:var(--b)"></i></div>`;
   const hi=T[0].live>=T[1].live?T[0]:T[1],lo=hi===T[0]?T[1]:T[0];
-  document.getElementById('cap').textContent=`Chance to win and avoid the Sacko, from 10,000 simulations of the games left. ${hi.owner} is projected to finish ahead by ${Math.abs(T[0].live-T[1].live).toFixed(1)} points.`;
+  document.getElementById('cap').textContent=`Chance to win and avoid the Sacko, from 10,000 simulations of the games left. ${hi.owner} is projected to finish ahead by ${Math.abs(T[0].live-T[1].live).toFixed(2)} points.`;
   document.getElementById('tabs').innerHTML=WEEKS.map(w=>`<button aria-pressed="${w===wk}" data-w="${w}">Week ${w}</button>`).join('');
   document.getElementById('ros').innerHTML=T.map((t,i)=>{const X=t.wk[wk],st=X.rows.filter(p=>p.starter),bn=X.rows.filter(p=>!p.starter);
     const row=p=>`<div class="row ${p.starter?'':'bn'} ${p.state==='in'?'live':''}"><span class="slot">${esc(SL[p.slot]||p.slot)}</span>
       <span class="pl"><b>${esc(p.name)}${p.inj?` <i class="inj">${esc(injAbbr(p.inj))}</i>`:''}</b><small>${esc([p.nfl,p.pos].filter(Boolean).join(' - '))}</small><small class="gm${p.state==='in'?' on':''}">${esc(p.game)}${p.final!=null?' · Yahoo final':''}</small></span>
       <span class="num">${f2(p.pts)}<small>pts</small></span><span class="num">${f2(p.lv)}<small>${p.pre==null?'no proj':'proj'}</small></span></div>`;
     return `<section class="team" style="--c:${C[i]}"><h2>${esc(t.owner)} · week ${wk}</h2>
-      <div class="wk"><div class="cell">Points<br><b>${f1(X.act)}</b></div><div class="cell">Live projection<br><b>${f1(X.live)}</b></div></div>
+      <div class="wk"><div class="cell">Points<br><b>${f2(X.act)}</b></div><div class="cell">Live projection<br><b>${f2(X.live)}</b></div></div>
       <div class="sec">Starters</div>${st.map(row).join('')}${bn.length?'<div class="sec">Bench</div>'+bn.map(row).join(''):''}</section>`}).join('');
   document.getElementById('upd').textContent=S.edited?' (last edited '+new Date(S.edited).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})+')':'';
 }
