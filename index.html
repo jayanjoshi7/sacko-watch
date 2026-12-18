@@ -34,7 +34,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .rosters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:760px){.rosters{grid-template-columns:minmax(0,1fr)}.duel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vs{display:none}}
 .team h2{font-size:24px;margin:4px 0 8px;color:var(--c)}
-.row{display:grid;grid-template-columns:44px minmax(0,1fr) 62px 62px;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 64px;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line)}
 .row.bn{opacity:.55}
 .slot{font-size:12px;font-weight:800;color:var(--mut)}
 .pl b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -55,7 +55,7 @@ footer{color:var(--mut);font-size:12.5px;padding:24px 16px 40px;max-width:1180px
   <nav id="tabs"></nav>
   <div class="rosters" id="ros"></div>
 </div>
-<footer>Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats, game clocks and projections update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR); totals can differ slightly from Yahoo after stat corrections. Live projection = points so far + each starter's pre-game projection times the share of his game left. Sacko odds use how far each team has landed from its projection in 2026 only.</footer>
+<footer>Lineups are entered by hand in lineups.txt<span id="upd"></span>. Live stats and game clocks update every 30 seconds (Sleeper and ESPN), scored with the TOB charter rules (0.75 PPR). Projections are Yahoo's from lineups.txt where entered, Sleeper's otherwise. Live projection = points so far + the player's projection times the share of his game still to play, so it lands exactly on his final score when his game ends; a Yahoo final entered in lineups.txt locks the score exactly. Sacko odds use how far each team has landed from its projection in 2026 only.</footer>
 <script>
 {
 // ---------------------------------------------------------------- setup
@@ -72,7 +72,9 @@ const CFG=Object.assign({
   proj:w=>`https://api.sleeper.app/projections/nfl/${SEASON}/${w}?season_type=regular&${POS}`,
   proj2:w=>`https://api.sleeper.app/v1/projections/nfl/regular/${SEASON}/${w}`,
   players:()=>'https://api.sleeper.app/v1/players/nfl',
-  espn:w=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${SEASON}`
+  espn:w=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}`,
+  espn2:w=>`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${SEASON}`,
+  sched:()=>`https://api.sleeper.app/schedule/nfl/regular/${SEASON}`
 },window.SACKO_CFG||{});
 
 // ---------------------------------------------------------------- TOB scoring (charter)
@@ -105,11 +107,13 @@ function parse(txt){
       tm={owner:p[0],name:p[1]||p[0],seed:+(String(p[2]||'').match(/\d+/)||[0])[0],sd:+(String(p[3]||'').match(/[\d.]+/)||[22])[0],weeks:{}};teams.push(tm);wk=null;continue}
     if(m=line.match(/^WEEK\s+(\d+)/i)){wk=+m[1];if(tm)tm.weeks[wk]=[];continue}
     if(m=line.match(/^SAME\s+AS\s+(\d+)/i)){if(tm&&wk)tm.weeks[wk]='same:'+m[1];continue}
-    const sp=line.split(/\s+/),slot=SLOTS[sp[0].toUpperCase()];
+    const parts=line.split('|').map(x=>x.trim()),sp=parts[0].split(/\s+/),slot=SLOTS[sp[0].toUpperCase()];
     if(!tm||!wk||!slot||sp.length<2||!Array.isArray(tm.weeks[wk])){bad.push(raw.trim());continue}
-    tm.weeks[wk].push({slot,name:sp.slice(1).join(' ')});
+    const p={slot,name:sp.slice(1).join(' '),proj:null,final:null};
+    for(const x of parts.slice(1)){const m2=x.match(/^(proj|final)\s*[:=]?\s*(-?[\d.]+)$/i);if(m2)p[m2[1].toLowerCase()]=+m2[2];else bad.push(raw.trim())}
+    tm.weeks[wk].push(p);
   }
-  for(const t of teams)for(const w in t.weeks)if(typeof t.weeks[w]==='string')t.weeks[w]=(t.weeks[t.weeks[w].slice(5)]||[]).map(p=>({...p}));
+  for(const t of teams)for(const w in t.weeks)if(typeof t.weeks[w]==='string')t.weeks[w]=(t.weeks[t.weeks[w].slice(5)]||[]).map(p=>({...p,proj:null,final:null}));
   return {teams,bad}}
 
 // ---------------------------------------------------------------- state + loaders
@@ -134,11 +138,17 @@ async function fillMissing(){
   for(const id in db){const p=db[id];if(!['QB','RB','WR','TE','K'].includes(p.position))continue;
     const k=norm(p.full_name||((p.first_name||'')+' '+(p.last_name||'')));
     if(!S.idx[k]||!S.idx[k].team)S.idx[k]={sid:id,pos:p.position,team:nfl(p.team),inj:p.injury_status||''}}}
-const loadEspn=()=>guard('Game clock',async()=>{for(const w of WEEKS){const d=await j(CFG.espn(w));const m={};
+const loadEspn=()=>guard('Game clock',async()=>{try{await espnAll()}catch(e){await schedAll()}});
+async function schedAll(){const d=await j(CFG.sched());for(const w of WEEKS){const m={};
+  for(const gm of d.filter(x=>+x.week===w)){const st=gm.status==='complete'?'post':gm.status==='in_progress'?'in':'pre';
+    const o={state:st,left:st==='post'?0:st==='in'?0.5:1,detail:st==='post'?'Final':st==='in'?'In progress':''};m[nfl(gm.home)]=o;m[nfl(gm.away)]=o}
+  S.espn[w]=m}}
+async function espnAll(){for(const w of WEEKS){let d=await j(CFG.espn(w));
+  if(String(d.season&&d.season.year||SEASON)!==String(SEASON)||!(d.events||[]).length)d=await j(CFG.espn2(w));const m={};
   for(const e of d.events||[]){const c=e.competitions[0],st=c.status,state=st.type.state,per=+st.period||0,clk=+st.clock||0;
     const left=state==='post'?0:state==='pre'?1:per>4?0.02:Math.max(0,((4-per)*900+clk)/3600);
     const gm={state,left,detail:st.type.shortDetail||''};for(const t of c.competitors)m[nfl(t.team.abbreviation)]=gm}
-  S.espn[w]=m}});
+  if(!Object.keys(m).length)throw new Error('no games');S.espn[w]=m}}
 
 // ---------------------------------------------------------------- model
 const OUT=new Set(['out','ir','pup','sus','suspended','doubtful_out']);
@@ -154,15 +164,16 @@ function model(){
         const info=isD?{sid:defAbbr(p.name),pos:'DEF',team:defAbbr(p.name),inj:''}:S.idx[norm(p.name)];
         const pos=info?info.pos:'',team=info?info.team:'',sid=info?info.sid:'';
         const game=es&&team?es[team]:null;
-        const left=es?(game?game.left:0):1;
+        const done=p.final!=null;
+        const left=done?0:es&&team?(game?game.left:0):1;
         const sl=st&&sid?st[sid]:null;
-        const pts=sl?score(pos,sl):0;
-        const pre=pj&&sid&&pj[sid]?score(pos,pj[sid]):null;
+        const pts=done?p.final:sl?score(pos,sl):0;
+        const pre=p.proj!=null?p.proj:pj&&sid&&pj[sid]?score(pos,pj[sid]):null;
         const out=OUT.has(String(info&&info.inj||'').toLowerCase());
         const lv=pts+(out?0:(pre||0)*left);
         const starter=p.slot!=='BN'&&p.slot!=='IR';
         if(starter){act+=pts;live+=lv;leftSum+=left;n++}
-        const gameTxt=!info?'not found - check spelling':es?(game?game.detail:'Bye'):'';
+        const gameTxt=done?'Final (Yahoo)':!info?'not found - check spelling':es?(game?game.detail:'Bye'):'';
         return {...p,pos,nfl:team,pts,pre,lv,starter,found:!!info,inj:info?info.inj:'',state:game?game.state:'',game:gameTxt};
       });
       const frac=n?leftSum/n:0;
@@ -181,7 +192,7 @@ function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);
 // ---------------------------------------------------------------- view
 const C=['var(--a)','var(--b)'];let wk=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f1=n=>n==null?'–':Number(n).toFixed(1);
+const f1=n=>n==null?'–':Number(n).toFixed(1);const f2=n=>n==null?'–':Number(n).toFixed(2);
 const ord=n=>n?n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th')+' seed':'';
 const SL={FLEX:'W/R/T'};
 function draw(){
@@ -193,14 +204,15 @@ function draw(){
   if(wk===null)wk=(T[0].wk[WEEKS[0]].frac===0&&S.espn[WEEKS[0]])?WEEKS[1]:WEEKS[0];
   document.getElementById('duel').innerHTML=T.map((t,i)=>`<div class="side" style="--c:${C[i]}"><div class="nm">${esc(t.name)}</div><div class="ow">${esc([t.owner,ord(t.seed)].filter(Boolean).join(' · '))}</div>
     <div class="big">${f1(t.actual)}</div><div class="pj">Live projection <b>${f1(t.live)}</b></div></div>`+(i?'':'<div class="vs">vs</div>')).join('');
-  document.getElementById('odds').innerHTML=`<div class="oa" style="width:${Math.max(T[0].pct,8)}%">${esc(T[0].owner)} ${T[0].pct}%</div><div class="ob" style="width:${Math.max(T[1].pct,8)}%">${T[1].pct}% ${esc(T[1].owner)}</div>`;
-  const lo=T[0].live<T[1].live?T[0]:T[1];
-  document.getElementById('cap').textContent=`Chance of taking the Sacko. ${lo.owner} is projected to finish last by ${Math.abs(T[0].live-T[1].live).toFixed(1)} points.`;
+  const wa=Math.round((100-T[0].pct)*10)/10,wb=Math.round((100-T[1].pct)*10)/10;
+  document.getElementById('odds').innerHTML=`<div class="oa" style="width:${Math.min(Math.max(wa,8),92)}%">${esc(T[0].owner)} ${wa}%</div><div class="ob" style="width:${Math.min(Math.max(wb,8),92)}%">${wb}% ${esc(T[1].owner)}</div>`;
+  const hi=T[0].live>=T[1].live?T[0]:T[1],lo=hi===T[0]?T[1]:T[0];
+  document.getElementById('cap').textContent=`Chance to win and avoid the Sacko. ${hi.owner} is projected to finish ahead by ${Math.abs(T[0].live-T[1].live).toFixed(1)} points, leaving ${lo.owner} with the Sacko.`;
   document.getElementById('tabs').innerHTML=WEEKS.map(w=>`<button aria-pressed="${w===wk}" data-w="${w}">Week ${w}</button>`).join('');
   document.getElementById('ros').innerHTML=T.map((t,i)=>{const X=t.wk[wk],st=X.rows.filter(p=>p.starter),bn=X.rows.filter(p=>!p.starter);
     const row=p=>`<div class="row ${p.starter?'':'bn'} ${p.state==='in'?'live':''}"><span class="slot">${esc(SL[p.slot]||p.slot)}</span>
       <span class="pl"><b>${esc(p.name)}</b><small>${esc([p.pos,p.nfl,p.game,p.inj].filter(Boolean).join(' · '))}</small></span>
-      <span class="num">${f1(p.pts)}<small>pts</small></span><span class="num">${f1(p.lv)}<small>${p.pre==null?'no proj':'proj'}</small></span></div>`;
+      <span class="num">${f2(p.pts)}<small>pts</small></span><span class="num">${f2(p.lv)}<small>${p.pre==null?'no proj':'proj'}</small></span></div>`;
     return `<section class="team" style="--c:${C[i]}"><h2>${esc(t.owner)} · week ${wk}</h2>
       <div class="wk"><div class="cell">Points<br><b>${f1(X.act)}</b></div><div class="cell">Live projection<br><b>${f1(X.live)}</b></div></div>
       <div class="sec">Starters</div>${st.map(row).join('')}${bn.length?'<div class="sec">Bench</div>'+bn.map(row).join(''):''}</section>`}).join('');

@@ -2,35 +2,34 @@
 # On GitHub: open this file, tap the pencil, change the lines, Commit changes.
 # The site picks up the change within a minute.
 #
-# One player per line:  SLOT  Player Name
-# Slots: QB, WR, RB, TE, FLEX, K, DEF, BN   (DEF uses the team name, e.g. DEF Texans)
-# Spell names the way Yahoo does. Position and NFL team are filled in automatically.
+# One player per line:   SLOT  Player Name  | proj 17.80  | final 8.50
+#   SLOT:   QB, WR, RB, TE, FLEX, K, DEF, BN   (DEF uses the team name, e.g. DEF Texans)
+#   proj:   Yahoo's projected points (optional). Without it the site uses Sleeper's projection.
+#   final:  Yahoo's official points once his game is over (optional). Locks his score exactly.
 #
-# Week 16 copies week 15 until you replace "SAME AS 15" with its own list.
-#
-# !! These lineups were filled in from the week 14 rosters as a STARTING GUESS.
-# !! Check them against Yahoo's week 15 matchup page and fix any starters or pickups.
+# Week 16 copies week 15's lineup (without proj/final numbers) until you replace
+# "SAME AS 15" with its own list.
 
 TEAM Charlie | Jacks(on) my Pineiro | seed 11 | sd 21.3
 
 WEEK 15
-QB   Lamar Jackson
-WR   Justin Jefferson
-WR   Jaylen Waddle
-WR   Josh Downs
-RB   Kenneth Walker III
-RB   Tony Pollard
-TE   Travis Kelce
-FLEX Christian Watson
-K    Eddy Pineiro
-DEF  Texans
-BN   Patrick Mahomes
-BN   Austin Ekeler
-BN   Keaton Mitchell
-BN   Tyler Allgeier
-BN   Malik Washington
-BN   Mike Gesicki
-BN   Chase McLaughlin
+QB   Patrick Mahomes        | proj 18.62
+RB   Tony Pollard           | proj 18.21
+RB   Kenneth Walker III     | proj 21.33
+WR   Justin Jefferson       | proj 17.80
+WR   Jaylen Waddle          | proj 10.48
+WR   Christian Watson       | proj 16.61
+TE   Travis Kelce           | proj 11.02
+FLEX Josh Downs             | proj 8.89
+K    Chase McLaughlin       | proj 9.51
+DEF  Texans                 | proj 7.16
+BN   Tyler Allgeier         | proj 8.41
+BN   Malik Washington       | proj 0
+BN   Austin Ekeler          | proj 5.41
+BN   Keaton Mitchell        | proj 3.34 | final 1.65
+BN   Lamar Jackson          | proj 0
+BN   Mike Gesicki           | proj 6.34
+BN   Eddy Pineiro           | proj 9.46 | final 6.50
 
 WEEK 16
 SAME AS 15
@@ -39,22 +38,23 @@ SAME AS 15
 TEAM Kamal | Jayan Daniels | seed 12 | sd 25.4
 
 WEEK 15
-QB   Jordan Love
-WR   Ladd McConkey
-WR   Rashee Rice
-WR   Chris Godwin Jr.
-RB   Saquon Barkley
-RB   Ashton Jeanty
-TE   Dallas Goedert
-FLEX Carnell Tate
-K    Will Reichard
-DEF  49ers
-BN   Isaiah Likely
-BN   Omar Cooper Jr.
-BN   Jacory Croskey-Merritt
-BN   Pat Bryant
-BN   Will Shipley
-BN   Xavier Restrepo
+QB   Jordan Love            | proj 20.78
+RB   Ashton Jeanty          | proj 14.06
+RB   Jacory Croskey-Merritt | proj 11.57
+WR   Ladd McConkey          | proj 13.31 | final 3.55
+WR   Pat Bryant             | proj 11.02
+WR   Deebo Samuel Sr.       | proj 11.23 | final 8.50
+TE   Isaiah Likely          | proj 11.54
+FLEX Rashee Rice            | proj 9.75
+K    Will Reichard          | proj 10.15
+DEF  49ers                  | proj 7.47  | final 9.00
+BN   Saquon Barkley         | proj 9.22
+BN   Jayden Daniels         | proj 20.02
+BN   Omar Cooper Jr.        | proj 8.89
+BN   Chris Godwin Jr.       | proj 7.13
+BN   Dallas Goedert         | proj 0
+BN   Will Shipley           | proj 2.26
+BN   Xavier Restrepo        | proj 7.56
 
 WEEK 16
 SAME AS 15
