@@ -32,7 +32,23 @@ KICKOFF 15 Sun 3:05 pm  ARI vs NYJ
 KICKOFF 15 Sun 3:25 pm  LV vs DEN
 KICKOFF 15 Sun 7:20 pm  MIN vs DET
 KICKOFF 15 Mon 7:15 pm  KC vs NE
-# Add week 16 lines the same way once the times are set, e.g.  KICKOFF 16 Sun 12:00 pm KC vs DEN
+# Week 16 (from Yahoo, converted to Central)
+KICKOFF 16 Thu 7:15 pm  PHI vs HOU
+KICKOFF 16 Fri 12:00 pm CHI vs GB
+KICKOFF 16 Fri 3:30 pm  DEN vs BUF
+KICKOFF 16 Fri 7:15 pm  SEA vs LAR
+KICKOFF 16 Sat 3:30 pm  IND vs CIN
+KICKOFF 16 Sat 7:00 pm  MIN vs WAS
+KICKOFF 16 Sun 12:00 pm ATL vs TB
+KICKOFF 16 Sun 12:00 pm MIA vs LAC
+KICKOFF 16 Sun 12:00 pm PIT vs CAR
+KICKOFF 16 Sun 12:00 pm NO vs ARI
+KICKOFF 16 Sun 12:00 pm NYJ vs NE
+KICKOFF 16 Sun 12:00 pm BAL vs CLE
+KICKOFF 16 Sun 3:05 pm  LV vs TEN
+KICKOFF 16 Sun 3:25 pm  KC vs SF
+KICKOFF 16 Sun 7:20 pm  DAL vs JAX
+KICKOFF 16 Mon 7:15 pm  DET vs NYG
 
 
 TEAM Charlie | Jacks(on) my Pineiro | record 5-9 | seed 11 | logo charlie.png | sd 22.1 | bias -3.3 | avg 123.0
@@ -57,7 +73,23 @@ BN   Mike Gesicki           | proj 6.34
 BN   Eddy Pineiro           | proj 9.46 | final 6.50
 
 WEEK 16
-SAME AS 15
+QB   Patrick Mahomes        | proj 17.62
+RB   Tony Pollard           | proj 18.31
+RB   Kenneth Walker III     | proj 18.24
+WR   Justin Jefferson       | proj 17.71
+WR   Jaylen Waddle          | proj 9.28
+WR   Christian Watson       | proj 15.96
+TE   Travis Kelce           | proj 11.35
+FLEX Josh Downs             | proj 8.52
+K    Chase McLaughlin       | proj 9.70
+DEF  Texans                 | proj 8.23  | final 9.00
+BN   Tyler Allgeier
+BN   Malik Washington
+BN   Austin Ekeler
+BN   Keaton Mitchell
+BN   Lamar Jackson
+BN   Mike Gesicki
+BN   Eddy Pineiro
 
 
 TEAM Kamal | Jayan Daniels | record 5-9 | seed 12 | logo kamal.png | sd 26.3 | bias -8.3 | avg 113.4
@@ -82,4 +114,20 @@ BN   Will Shipley           | proj 2.26
 BN   Xavier Restrepo        | proj 7.56
 
 WEEK 16
-SAME AS 15
+QB   Jordan Love            | proj 19.22
+RB   Ashton Jeanty          | proj 16.81
+RB   Jacory Croskey-Merritt | proj 8.88
+WR   Ladd McConkey          | proj 12.52
+WR   Pat Bryant             | proj 12.41
+WR   Deebo Samuel Sr.       | proj 7.63
+TE   Isaiah Likely          | proj 12.54
+FLEX Rashee Rice            | proj 9.18
+K    Will Reichard          | proj 10.61
+DEF  49ers                  | proj 5.56
+BN   Saquon Barkley         | proj 0     | final 0
+BN   Jayden Daniels
+BN   Omar Cooper Jr.
+BN   Chris Godwin Jr.
+BN   Dallas Goedert
+BN   Will Shipley
+BN   Xavier Restrepo

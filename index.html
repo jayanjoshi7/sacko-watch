@@ -107,7 +107,7 @@ function kicker(s){let fg=g(s,'fgm_yds')/10;
   if(!fg)fg=(g(s,'fgm_0_19')*18+g(s,'fgm_20_29')*25+g(s,'fgm_30_39')*35+g(s,'fgm_40_49')*45+g(s,'fgm_50p')*53)/10;
   if(!fg&&g(s,'fgm'))fg=g(s,'fgm')*3.7;
   return fg+g(s,'xpm')-g(s,'xpmiss')-3*g(s,'fgmiss_0_19')-2*g(s,'fgmiss_20_29')-g(s,'fgmiss_30_39')}
-function defense(s){let p=g(s,'sack')+2*g(s,'int')+2*g(s,'fum_rec')+6*(g(s,'def_td')+g(s,'def_st_td'))+2*g(s,'safe')+2*g(s,'blk_kick');
+function defense(s){let p=g(s,'sack')+2*g(s,'int')+2*(g(s,'fum_rec')+g(s,'def_st_fum_rec'))+6*(g(s,'def_td')+g(s,'def_st_td'))+2*g(s,'safe')+2*g(s,'blk_kick')+2*g(s,'def_2pt');
   if(s.pts_allow!=null&&s.pts_allow!==''){const a=+s.pts_allow;p+=a===0?10:a<=6?7:a<=13?4:a<=20?1:a<=27?0:a<=34?-1:-4}return p}
 const score=(pos,s)=>pos==='DEF'?defense(s):pos==='K'?kicker(s):offense(s);
 
