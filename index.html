@@ -313,7 +313,7 @@ function vcell(p,side){
   if(!p)return `<div class="vc ${side}"></div>`;
   const live=p.state==='in';
   return `<div class="vc ${side}"><div class="vi"><b>${esc(p.name)}${p.inj?` <i class="inj">${esc(injAbbr(p.inj))}</i>`:''}</b>
-    <small>${esc([p.nfl,p.pos].filter(Boolean).join(' - '))}</small><small class="gm${live?' on':''}">${esc(p.game)}${p.final!=null?' · final':''}</small></div>
+    <small>${esc([p.nfl,p.pos].filter(Boolean).join(' - '))}</small><small class="gm${live?' on':''}">${esc(gline(p))}</small></div>
     <div class="vp"><b>${f2(p.pts)}</b><small>${p.pre==null?'no proj':f2(p.lv)}</small></div></div>`}
 function versus(T){
   const [A,B]=T.map(t=>t.wk[wk].rows),rows=[];
@@ -323,6 +323,10 @@ function versus(T){
   for(let i=0;i<Math.max(ab.length,bb.length);i++)bench.push(`<div class="vr bn">${vcell(ab[i],'L')}<div class="vs-slot">BN</div>${vcell(bb[i],'R')}</div>`);
   const head=T.map((t,i)=>`<div class="t${i?' R':''}" style="--c:${C[i]}"><div class="o">${esc(t.owner)}</div><div class="p">${f2(t.wk[wk].act)}</div><div class="q">proj <b>${f2(t.wk[wk].live)}</b></div></div>`);
   return `<div class="vh">${head[0]}<div class="vs-slot">WK ${wk}</div>${head[1]}</div>${rows.join('')}${bench.length?'<div class="vsec">Bench</div>'+bench.join(''):''}`}
+// Open the week whose games are happening: week 16 from its Thursday (Dec 24, Central time) on
+function currentWeek(){let w=WEEKS[0];for(const x of WEEKS)if(THURSDAY[x]&&Date.now()>=Date.parse(THURSDAY[x]+'T00:00:00-06:00'))w=x;return w}
+// Game line; a player locked with a Yahoo final always reads Final, but only once
+const gline=p=>p.final!=null&&p.state!=='pre'&&!/^Final/.test(p.game||'')?'Final'+(p.game&&!/^(Bye|not found)/.test(p.game)?' · '+p.game.replace(/^(Q\d|OT|Halftime|In progress|Live)[^·]*·?\s*/,''):''):p.game;
 function draw(){
   const T=model();
   const errs=Object.entries(S.err).map(([k,v])=>`<div class="err">${esc(k)} didn't load (retrying; showing last good data): ${esc(v)}</div>`);
@@ -330,7 +334,7 @@ function draw(){
   if(S.bad.length)errs.push(`<div class="err">lineups.txt has lines the page couldn't read: ${esc(S.bad.slice(0,5).join(' · '))}</div>`);
   document.getElementById('errs').innerHTML=errs.join('');
   if(!T)return;
-  if(wk===null)wk=(!T[0].wk[WEEKS[0]].left&&!T[1].wk[WEEKS[0]].left&&S.espn[WEEKS[0]])?WEEKS[1]:WEEKS[0];
+  if(wk===null)wk=currentWeek();
   document.getElementById('duel').innerHTML=T.map((t,i)=>`<div class="side" style="--c:${C[i]}"><div class="tl">${logo(t)}<div><div class="nm">${esc(t.name)}</div><div class="ow">${esc([t.owner,t.record,ord(t.seed)].filter(Boolean).join(' · '))}</div></div></div>
     <div class="big">${f2(t.actual)}</div><div class="pj">Live projection <b>${f2(t.live)}</b></div></div>`+(i?'':'<div class="vs">vs</div>')).join('');
   const wa=T[0].win,wb=T[1].win;
@@ -340,7 +344,7 @@ function draw(){
   document.getElementById('tabs').innerHTML=WEEKS.map(w=>`<button aria-pressed="${w===wk}" data-w="${w}">Week ${w}</button>`).join('');
   document.getElementById('ros').innerHTML=T.map((t,i)=>{const X=t.wk[wk],st=X.rows.filter(p=>p.starter),bn=X.rows.filter(p=>!p.starter);
     const row=p=>`<div class="row ${p.starter?'':'bn'} ${p.state==='in'?'live':''}"><span class="slot">${esc(SL[p.slot]||p.slot)}</span>
-      <span class="pl"><b>${esc(p.name)}${p.inj?` <i class="inj">${esc(injAbbr(p.inj))}</i>`:''}</b><small>${esc([p.nfl,p.pos].filter(Boolean).join(' - '))}</small><small class="gm${p.state==='in'?' on':''}">${esc(p.game)}${p.final!=null?' · Yahoo final':''}</small></span>
+      <span class="pl"><b>${esc(p.name)}${p.inj?` <i class="inj">${esc(injAbbr(p.inj))}</i>`:''}</b><small>${esc([p.nfl,p.pos].filter(Boolean).join(' - '))}</small><small class="gm${p.state==='in'?' on':''}">${esc(gline(p))}</small></span>
       <span class="num">${f2(p.pts)}<small>pts</small></span><span class="num">${f2(p.lv)}<small>${p.pre==null?'no proj':'proj'}</small></span></div>`;
     return `<section class="team" style="--c:${C[i]}"><h2>${esc(t.owner)} · week ${wk}</h2>
       <div class="wk"><div class="cell">Points<br><b>${f2(X.act)}</b></div><div class="cell">Live projection<br><b>${f2(X.live)}</b></div></div>
