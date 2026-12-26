@@ -114,19 +114,19 @@ BN   Will Shipley           | proj 2.26
 BN   Xavier Restrepo        | proj 7.56
 
 WEEK 16
-QB   Jordan Love            | proj 19.22
-RB   Ashton Jeanty          | proj 16.81
-RB   Jacory Croskey-Merritt | proj 8.88
-WR   Ladd McConkey          | proj 12.52
+QB   Jordan Love            | proj 19.22 | final 17.20
+RB   Ashton Jeanty          | proj 16.94
+RB   Jacory Croskey-Merritt | proj 8.92
+WR   Ladd McConkey          | proj 12.63
 WR   Pat Bryant             | proj 12.41
-WR   Deebo Samuel Sr.       | proj 7.63
+WR   Rashee Rice            | proj 9.28
 TE   Isaiah Likely          | proj 12.54
-FLEX Rashee Rice            | proj 9.18
-K    Will Reichard          | proj 10.61
+FLEX Omar Cooper Jr.        | proj 7.61
+K    Will Reichard          | proj 10.65
 DEF  49ers                  | proj 5.56
+BN   Deebo Samuel Sr.
 BN   Saquon Barkley         | proj 0     | final 0
 BN   Jayden Daniels
-BN   Omar Cooper Jr.
 BN   Chris Godwin Jr.
 BN   Dallas Goedert
 BN   Will Shipley
